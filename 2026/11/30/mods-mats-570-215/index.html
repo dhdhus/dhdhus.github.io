@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MODS/MATS 570.215 显卡显存测试完整教程 | W_zzzz&#39;s blog</title>
+  <meta name="description" content="一个黑白极简的像素风技术博客">
+  <style>
+    /* 关键样式内联：保证首屏绘制之前背景色和过渡动画就已就位，避免闪白或闪一下 */
+    html {
+      background-color: #ffffff;
+    }
+
+    html[data-theme="dark"] {
+      background-color: #000000;
+    }
+
+    /* 打开文章时的"容器扩展"层：从卡片矩形长成整页 */
+    .card-expander {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 300;
+      background-color: #ffffff;
+      border: 2px solid #000000;
+      transform-origin: top left;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    html[data-theme="dark"] .card-expander {
+      background-color: #000000;
+      border-color: #ffffff;
+    }
+
+    #post-expander {
+      display: none;
+    }
+
+    #post-expander.is-active {
+      display: block;
+    }
+
+    /*
+      解密动画就位之前先藏住文章文字，否则会先闪一帧原文再变乱码。
+      末尾的动画是兜底：万一脚本没跑起来，两秒后文字自动显示出来。
+    */
+    html.decrypt-pending .post-title,
+    html.decrypt-pending .post-content {
+      visibility: hidden;
+      animation: lofi-decrypt-reveal 0s linear 2000ms forwards;
+    }
+
+    @keyframes lofi-decrypt-reveal {
+      to {
+        visibility: visible;
+      }
+    }
+
+    /* 页面切换：内容区从侧边滑入 */
+    html.nav-enter-forward .wrap {
+      animation: lofi-enter-right 380ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    }
+
+    html.nav-enter-back .wrap {
+      animation: lofi-enter-left 380ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    }
+
+    @keyframes lofi-enter-right {
+      from {
+        opacity: 0;
+        transform: translateX(38px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes lofi-enter-left {
+      from {
+        opacity: 0;
+        transform: translateX(-38px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+
+      try {
+        var saved = localStorage.getItem('lofi-theme');
+        if (saved === 'dark' || saved === 'light') {
+          root.setAttribute('data-theme', saved);
+        }
+
+        root.className += ' js-anim';
+
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        var navDirection = sessionStorage.getItem('lofi-nav');
+        if (navDirection) {
+          sessionStorage.removeItem('lofi-nav');
+          if (!reduced) root.className += ' nav-enter-' + navDirection;
+        }
+
+        if (!reduced) root.className += ' decrypt-pending';
+
+      } catch (e) {}
+    })();
+  </script>
+  
+<link rel="stylesheet" href="/fonts/fusion-pixel-12px/latin/Fusion-Pixel-12px-Proportional-Latin.css">
+
+  
+<link rel="stylesheet" href="/fonts/fusion-pixel-12px/zh_hans/Fusion-Pixel-12px-Proportional-Simplified-Chinese.css">
+
+  
+<link rel="stylesheet" href="/fonts/fusion-pixel-12px/monospaced-latin/Fusion-Pixel-12px-Monospaced-Latin.css">
+
+  
+<link rel="stylesheet" href="/css/style.css">
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body>
+
+  <div class="card-expander" id="post-expander" aria-hidden="true"></div>
+  <script>
+    (function () {
+      var expander = document.getElementById('post-expander');
+      var pending = null;
+
+      try {
+        pending = sessionStorage.getItem('lofi-post-rect');
+        sessionStorage.removeItem('lofi-post-rect');
+      } catch (e) {}
+
+      if (!expander) return;
+
+      var noMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (!pending || noMotion) {
+        if (expander.parentNode) expander.parentNode.removeChild(expander);
+        return;
+      }
+
+      /*
+        上一页已经把这块矩形放大到铺满整屏了，这里直接接住那个"满屏"状态，
+        再把它揭开露出文章内容，两段动作首尾相接成一次连续转场。
+      */
+      expander.classList.add('is-active');
+
+      requestAnimationFrame(function () {
+        expander.style.transition = 'opacity 420ms ease-out';
+        expander.style.opacity = '0';
+      });
+
+      window.setTimeout(function () {
+        if (expander.parentNode) expander.parentNode.removeChild(expander);
+      }, 480);
+    })();
+  </script>
+
+  <header class="topbar">
+    <nav class="tabs">
+      <a class="tab active" href="/">我的文章</a>
+      <a class="tab" href="/about/">关于我自己</a>
+    </nav>
+    <button class="theme-toggle" id="theme-toggle" type="button" title="切换深浅色">DARK_MODE</button>
+  </header>
+
+  <main class="wrap">
+    <article class="post">
+  <h1 class="post-title">MODS/MATS 570.215 显卡显存测试完整教程</h1>
+  <time class="post-date" datetime="2026-11-29T16:52:00.000Z">2026-11-30</time>
+  <div class="post-content"><p><img src="/images/mods-570-215.jpg" alt="MODS &#x2F; MATS 570.215"></p>
+<blockquote>
+<p>适用对象：这张已烧好的 U 盘（<code>G:</code> 标签 <code>MODS570_215</code>）+ 本机 TITAN V<br>目标：从插 U 盘到出报告，全流程可复制执行<br>编写日期：2026-11-30</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="目录"><a href="#目录" class="headerlink" title="目录"></a>目录</h2><ol>
+<li>这套东西到底是什么</li>
+<li>开机前：BIOS 设置</li>
+<li>从 U 盘启动</li>
+<li>开机后看到什么</li>
+<li>冒烟测试</li>
+<li>全盘显存测试</li>
+<li>分段测试</li>
+<li>跑 MODS（可选）</li>
+<li>关机拔盘</li>
+<li>读报告：怎么判断好坏</li>
+<li>全部报错对照表</li>
+<li>绝对不要做的事</li>
+<li>还原成自动模式</li>
+<li>本机实况摘要</li>
+</ol>
+<hr>
+<h2 id="1-这套东西到底是什么"><a href="#1-这套东西到底是什么" class="headerlink" title="1. 这套东西到底是什么"></a>1. 这套东西到底是什么</h2><p>盘上跑的不是 DOS，是 <strong>NVIDIA TinyLinux</strong>——基于 Gentoo 的极简 Linux，官方 <code>README</code> 第一句就写了。三层结构：</p>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>内容</th>
+<th>盘上位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>引导</td>
+<td>SYSLINUX（Legacy）&#x2F; <code>bootx64.efi</code>（UEFI），双模式都在</td>
+<td><code>ldlinux.sys</code>、<code>syslinux.cfg</code>、<code>EFI\boot\</code></td>
+</tr>
+<tr>
+<td>操作系统</td>
+<td>TinyLinux：内核 + initrd + squashfs 只读根</td>
+<td><code>tiny\kernel</code>（5.99 MB）、<code>tiny\initrd</code>（9.18 MB）、<code>tiny\squash.bin</code>（80.4 MB）</td>
+</tr>
+<tr>
+<td>应用</td>
+<td><strong>MODS</strong>（392 MB，整卡诊断）、<strong>MATS</strong>（1.72 MB，显存专用）</td>
+<td><code>home\570.215\</code></td>
+</tr>
+</tbody></table>
+<p>一句话分工：</p>
+<ul>
+<li><strong>MATS</strong> &#x3D; 只测显存，写读校验，能定位到通道 &#x2F; Bank &#x2F; bit</li>
+<li><strong>MODS</strong> &#x3D; 整卡诊断，200 项左右（L2、PCIe、显示输出、供电、温度、编解码、张量核算力、SKU 真伪、NVLink）</li>
+</ul>
+<blockquote>
+<p>本盘 <code>tiny\commands</code> 已被改成<strong>手动练习模式</strong>，开机只打印 PCI 设备列表，不会自动跑完关机。<br>原版自动脚本备份在 <code>G:\tiny\commands.orig</code>（405 B）和 <code>E:\ISO_PREP\tiny_commands.orig</code>。</p>
+</blockquote>
+<hr>
+<h2 id="2-开机前：BIOS-设置"><a href="#2-开机前：BIOS-设置" class="headerlink" title="2. 开机前：BIOS 设置"></a>2. 开机前：BIOS 设置</h2><p>本机主板：<strong>ASUS ROG STRIX B650E-I GAMING WIFI</strong>，BIOS 3854（AMI）</p>
+<p>开机连按 <strong>Del</strong> 或 <strong>F2</strong> 进 BIOS，按 <strong>F7</strong> 切 Advanced Mode。</p>
+<h3 id="必须改的四项"><a href="#必须改的四项" class="headerlink" title="必须改的四项"></a>必须改的四项</h3><table>
+<thead>
+<tr>
+<th>菜单位置</th>
+<th>项目</th>
+<th>设为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Security</code> → <code>Secure Boot</code></td>
+<td>OS Type</td>
+<td><strong>Other OS</strong>（等于关掉 Secure Boot）</td>
+</tr>
+<tr>
+<td><code>Boot</code> → <code>CSM (Compatibility Support Module)</code></td>
+<td>Launch CSM</td>
+<td><strong>Enabled</strong></td>
+</tr>
+<tr>
+<td>同上</td>
+<td>Boot Device Control</td>
+<td><strong>UEFI and Legacy</strong></td>
+</tr>
+<tr>
+<td>同上</td>
+<td>Boot from Storage Devices</td>
+<td><strong>Legacy only</strong> 或 <code>UEFI and Legacy</code></td>
+</tr>
+</tbody></table>
+<h3 id="建议同时改的两项"><a href="#建议同时改的两项" class="headerlink" title="建议同时改的两项"></a>建议同时改的两项</h3><table>
+<thead>
+<tr>
+<th>菜单位置</th>
+<th>项目</th>
+<th>设为</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Boot</code></td>
+<td>Fast Boot</td>
+<td><strong>Disabled</strong></td>
+<td>否则 F8 启动菜单一闪就过，抓不住</td>
+</tr>
+<tr>
+<td><code>Advanced</code> → <code>PCI Subsystem Settings</code></td>
+<td>Above 4G Decoding</td>
+<td><strong>Enabled</strong></td>
+<td>大显存卡寻址需要</td>
+</tr>
+</tbody></table>
+<h3 id="可选：打开-CPU-核显（强烈建议）"><a href="#可选：打开-CPU-核显（强烈建议）" class="headerlink" title="可选：打开 CPU 核显（强烈建议）"></a>可选：打开 CPU 核显（强烈建议）</h3><p><code>Advanced</code> → <code>NB Configuration</code> → <code>Integrated Graphics</code> → <strong>Force</strong></p>
+<p>这样做的好处：</p>
+<ul>
+<li>CPU 自带 Radeon 变成 0 号卡，TITAN V 变成 1 号卡</li>
+<li>测试跑起来时屏幕画面走核显，<strong>卡重启或掉线时你还能看见画面</strong>，不会黑屏干瞪眼</li>
+<li>打开后要把显示器线挪到<strong>主板</strong>的 HDMI&#x2F;DP 口</li>
+</ul>
+<p>不开也行，那就全程靠 TITAN V 出图，测试期间可能短暂黑屏几秒。</p>
+<p>按 <strong>F10</strong> 保存退出。</p>
+<hr>
+<h2 id="3-从-U-盘启动"><a href="#3-从-U-盘启动" class="headerlink" title="3. 从 U 盘启动"></a>3. 从 U 盘启动</h2><ol>
+<li><strong>完全关机</strong>（不是重启），U 盘插<strong>机箱后面</strong>的 USB 口（不要前面板、不要 Hub）</li>
+<li>开机，连按 <strong>F8</strong> 打开启动菜单</li>
+<li>选其中之一：<ul>
+<li><code>SMI USB DISK PMAP</code> 或 <code>USB: SMI USB DISK</code> —— 走 Legacy</li>
+<li><code>UEFI: SMI USB DISK</code> —— 走 <code>EFI\boot\bootx64.efi</code></li>
+</ul>
+</li>
+</ol>
+<blockquote>
+<p><strong>如果 <code>Launch CSM</code> 是灰的、点不动</strong>：部分 AM5 主板在检测到纯 UEFI 显卡时会锁住 CSM。这种情况直接选 UEFI 那条，不影响后续测试。本镜像两套引导都在。</p>
+</blockquote>
+<hr>
+<h2 id="4-开机后看到什么"><a href="#4-开机后看到什么" class="headerlink" title="4. 开机后看到什么"></a>4. 开机后看到什么</h2><h3 id="阶段一（0–3-秒）"><a href="#阶段一（0–3-秒）" class="headerlink" title="阶段一（0–3 秒）"></a>阶段一（0–3 秒）</h3><p>黑底白字的 SYSLINUX 菜单一闪，默认项 <code>MansiMods</code> 自动进入，一般来不及操作。</p>
+<h3 id="阶段二（3–6-秒）"><a href="#阶段二（3–6-秒）" class="headerlink" title="阶段二（3–6 秒）"></a>阶段二（3–6 秒）</h3><p>内核启动，屏幕刷过少量输出（<code>syslinux.cfg</code> 里有 <code>quiet</code>，所以输出不多）。</p>
+<h3 id="阶段三：落到-shell，打印设备列表"><a href="#阶段三：落到-shell，打印设备列表" class="headerlink" title="阶段三：落到 shell，打印设备列表"></a>阶段三：落到 shell，打印设备列表</h3><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">==========================================================</span><br><span class="line">   MODS 570.215    PRACTICE SHELL   (manual mode)</span><br><span class="line">==========================================================</span><br><span class="line"></span><br><span class="line">--- PCI display devices ---</span><br><span class="line">  0000:01:00.0  class=0x030000  dev=0x1d81  vendor=0x10de</span><br><span class="line"></span><br><span class="line">--- next steps ---</span><br><span class="line">  cd /home/570.215</span><br><span class="line">  ./mats -ver</span><br><span class="line">  ./mats -n 0 -e 5 -skip_rm_state_init -logfile smoke.log</span><br><span class="line"></span><br><span class="line">--- finish with:  poweroff ---</span><br><span class="line">==========================================================</span><br></pre></td></tr></table></figure>
+
+<p><strong>关键检查点：看到 <code>dev=0x1d81</code> 就说明卡在总线上被枚举到了。</strong><br><code>0x10de</code> &#x3D; NVIDIA，<code>0x1d81</code> &#x3D; GV100（TITAN V）。</p>
+<p><strong>如果这一段是 <code>(none found - GPU not enumerated)</code></strong>：卡没上电或 PCIe 没协商起来。先别继续，跳第 11 节。</p>
+<hr>
+<h2 id="5-冒烟测试"><a href="#5-冒烟测试" class="headerlink" title="5. 冒烟测试"></a>5. 冒烟测试</h2><p>先确认工具本身能跑：</p>
+<figure class="highlight sh"><table><tr><td class="code"><pre><span class="line"><span class="built_in">cd</span> /home/570.215</span><br><span class="line">./mats -ver</span><br></pre></td></tr></table></figure>
+
+<p>期望输出：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">mats version 570.215</span><br></pre></td></tr></table></figure>
+
+<p>然后跑最小规模测试（5 MB，几秒钟）：</p>
+<figure class="highlight sh"><table><tr><td class="code"><pre><span class="line">./mats -n 0 -e 5 -skip_rm_state_init -logfile smoke.log</span><br></pre></td></tr></table></figure>
+
+<h3 id="参数逐个说明"><a href="#参数逐个说明" class="headerlink" title="参数逐个说明"></a>参数逐个说明</h3><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>含义</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>-n 0</code></td>
+<td>选第 0 张卡</td>
+<td><strong>开了核显就改 <code>-n 1</code></strong>（核显占 0）</td>
+</tr>
+<tr>
+<td><code>-e 5</code></td>
+<td>只测到第 5 MB</td>
+<td><code>-b</code> 是起始 MB</td>
+</tr>
+<tr>
+<td><code>-skip_rm_state_init</code></td>
+<td>不重置 GPU 驱动状态</td>
+<td><strong>必加</strong>，否则屏幕黑掉看不到进度</td>
+</tr>
+<tr>
+<td><code>-logfile smoke.log</code></td>
+<td>结果写到 <code>/home/smoke.log</code></td>
+<td>就是 <code>G:\home\smoke.log</code></td>
+</tr>
+</tbody></table>
+<p>跑完立刻看结果：</p>
+<figure class="highlight sh"><table><tr><td class="code"><pre><span class="line"><span class="built_in">cat</span> /home/smoke.log</span><br></pre></td></tr></table></figure>
+
+<h3 id="通过的样子"><a href="#通过的样子" class="headerlink" title="通过的样子"></a>通过的样子</h3><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">mats version 570.215.  Testing GV100 with 5 MB of memory starting with 0 MB.</span><br><span class="line">Read  0 errors</span><br><span class="line">Write 0 errors</span><br></pre></td></tr></table></figure>
+
+<h3 id="不通过的样子（示意）"><a href="#不通过的样子（示意）" class="headerlink" title="不通过的样子（示意）"></a>不通过的样子（示意）</h3><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">FBIOA0 : 1234 errors</span><br><span class="line">Failing Bits: A000-A03F</span><br></pre></td></tr></table></figure>
+
+<p>这两行就是核心信息，第 10 节讲怎么翻译。</p>
+<hr>
+<h2 id="6-全盘显存测试"><a href="#6-全盘显存测试" class="headerlink" title="6. 全盘显存测试"></a>6. 全盘显存测试</h2><p>冒烟通过后跑全盘（12 GB，约 3–8 分钟）：</p>
+<figure class="highlight sh"><table><tr><td class="code"><pre><span class="line">./mats -n 0 -skip_rm_state_init -logfile full.log</span><br></pre></td></tr></table></figure>
+
+<p><strong>不写 <code>-e</code> 就是全测。</strong></p>
+<p>想看实时进度：</p>
+<figure class="highlight sh"><table><tr><td class="code"><pre><span class="line">./mats -n 0 -skip_rm_state_init -v | <span class="built_in">tee</span> full.log</span><br></pre></td></tr></table></figure>
+
+<p><code>tee</code> 同时显示在屏幕和写入文件。</p>
+<hr>
+<h2 id="7-分段测试"><a href="#7-分段测试" class="headerlink" title="7. 分段测试"></a>7. 分段测试</h2><p>只在怀疑某个区域时用，省时间：</p>
+<figure class="highlight sh"><table><tr><td class="code"><pre><span class="line">./mats -n 0 -b 0    -e 2048 -skip_rm_state_init -logfile seg1.log</span><br><span class="line">./mats -n 0 -b 2048 -e 4096 -skip_rm_state_init -logfile seg2.log</span><br></pre></td></tr></table></figure>
+
+<p>HBM2 是 4 个 3 GB 堆栈，想按堆栈切就按 3072 的倍数分段：</p>
+<figure class="highlight sh"><table><tr><td class="code"><pre><span class="line">./mats -n 0 -b 0    -e 3072 -skip_rm_state_init -logfile hbm1.log</span><br><span class="line">./mats -n 0 -b 3072 -e 6144 -skip_rm_state_init -logfile hbm2.log</span><br><span class="line">./mats -n 0 -b 6144 -e 9216 -skip_rm_state_init -logfile hbm3.log</span><br><span class="line">./mats -n 0 -b 9216 -e 12288 -skip_rm_state_init -logfile hbm4.log</span><br></pre></td></tr></table></figure>
+
+<p>哪一段报错，就是那个堆栈有问题。</p>
+<hr>
+<h2 id="8-跑-MODS（可选）"><a href="#8-跑-MODS（可选）" class="headerlink" title="8. 跑 MODS（可选）"></a>8. 跑 MODS（可选）</h2><p><strong>注意</strong>：570.215 是 40&#x2F;50 系分支，对 Volta（GV100）是错配的，全项跑会报一片错。只跑只读的那几项：</p>
+<figure class="highlight sh"><table><tr><td class="code"><pre><span class="line">./mods gputest.js -skip_rm_state_init -skip_board_detect \</span><br><span class="line">  -<span class="built_in">test</span> 132 -<span class="built_in">test</span> 137 -<span class="built_in">test</span> 138 -<span class="built_in">test</span> 171 -<span class="built_in">test</span> 24 \</span><br><span class="line">  -logfile mods.log</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>测试</th>
+<th>测什么</th>
+<th>风险</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>132</td>
+<td>ValidSkuCheck</td>
+<td>SKU 是否与硬件匹配（查假卡&#x2F;魔改卡）</td>
+<td>只读</td>
+</tr>
+<tr>
+<td>137</td>
+<td>FuseCheck</td>
+<td>熔丝状态（查矿卡锁算力）</td>
+<td>只读</td>
+</tr>
+<tr>
+<td>138</td>
+<td>KFuseSanity</td>
+<td>熔丝一致性</td>
+<td>只读</td>
+</tr>
+<tr>
+<td>171</td>
+<td>CheckInfoROM</td>
+<td>InfoROM 校验（改过 BIOS 会报）</td>
+<td>只读</td>
+</tr>
+<tr>
+<td>24</td>
+<td>CheckHDCP</td>
+<td>HDCP 通路</td>
+<td>无显示输出会报错，正常</td>
+</tr>
+</tbody></table>
+<p><code>-skip_board_detect</code> 是必须的：570 的 <code>boarddb.spe</code> 只有 991 字节，装不下 GV100 的板号表，不加这句会直接 <code>unknown board</code> 退出。</p>
+<p>看日志：</p>
+<figure class="highlight sh"><table><tr><td class="code"><pre><span class="line"><span class="built_in">head</span> -80 /home/mods.log</span><br></pre></td></tr></table></figure>
+
+<hr>
+<h2 id="9-关机拔盘"><a href="#9-关机拔盘" class="headerlink" title="9. 关机拔盘"></a>9. 关机拔盘</h2><figure class="highlight sh"><table><tr><td class="code"><pre><span class="line">poweroff</span><br></pre></td></tr></table></figure>
+
+<p>屏幕黑掉后等 5 秒，再拔 U 盘，然后正常开机进 Windows。</p>
+<p>忘了 <code>poweroff</code> 直接拔也不会坏——FAT32 以只读挂载为主，日志已刷盘，最多丢最后一次写入缓冲。但养成习惯比较好。</p>
+<hr>
+<h2 id="10-读报告：怎么判断好坏"><a href="#10-读报告：怎么判断好坏" class="headerlink" title="10. 读报告：怎么判断好坏"></a>10. 读报告：怎么判断好坏</h2><p>U 盘插回 Windows，打开 <code>G:\home\</code>，日志都在：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">G:\home\smoke.log</span><br><span class="line">G:\home\full.log</span><br><span class="line">G:\home\seg1.log</span><br><span class="line">G:\home\mods.log</span><br></pre></td></tr></table></figure>
+
+<h3 id="正常的报告长这样"><a href="#正常的报告长这样" class="headerlink" title="正常的报告长这样"></a>正常的报告长这样</h3><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">mats version 570.215.  Testing GV100 with 12288 MB of memory starting with 0 MB.</span><br><span class="line">Read  0 errors</span><br><span class="line">Write 0 errors</span><br><span class="line"></span><br><span class="line">FBIOA0 : 0 errors</span><br><span class="line">FBIOA1 : 0 errors</span><br><span class="line">FBIOB0 : 0 errors</span><br><span class="line">FBIOB1 : 0 errors</span><br><span class="line">...</span><br><span class="line">FBIOH1 : 0 errors</span><br></pre></td></tr></table></figure>
+
+<h3 id="报错怎么翻译"><a href="#报错怎么翻译" class="headerlink" title="报错怎么翻译"></a>报错怎么翻译</h3><table>
+<thead>
+<tr>
+<th>日志里出现</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>FBIOA0</code> &#x2F; <code>FBIOA1</code></td>
+<td>A 通道 Bank0 &#x2F; Bank1</td>
+</tr>
+<tr>
+<td><code>FBIOB0</code>…<code>FBIOH1</code></td>
+<td>依次是 B 到 H 通道，每个通道 2 个 Bank</td>
+</tr>
+<tr>
+<td><code>Failing Bits: A000-A03F</code></td>
+<td>A 通道内第 0–63 位。全段（<code>A000</code>–<code>A03F</code>）说明整个 byte lane 坏</td>
+</tr>
+<tr>
+<td><code>Read error</code></td>
+<td>读校验失败</td>
+</tr>
+<tr>
+<td><code>Write error</code></td>
+<td>写失败，<strong>比读错更严重</strong></td>
+</tr>
+<tr>
+<td><code>Testing GV100</code></td>
+<td>认到的芯片代号，不是 GV100 就是认错卡</td>
+</tr>
+</tbody></table>
+<h3 id="通道-→-位号（换颗粒时用）"><a href="#通道-→-位号（换颗粒时用）" class="headerlink" title="通道 → 位号（换颗粒时用）"></a>通道 → 位号（换颗粒时用）</h3><p>位号规则：从核心金色三角<strong>对面</strong>那个角开始，<strong>A1、A0、B1、B0</strong>……一路到 X1、X0。</p>
+<blockquote>
+<p><strong>HBM 特例</strong>：TITAN V &#x2F; V100 &#x2F; A100 这类卡，显存是<strong>堆叠在 GPU 封装内</strong>的 HBM 堆栈，不是独立颗粒，<strong>焊不下来也换不了</strong>。MATS 在这里的价值是<strong>判断有没有问题</strong>，不是指导换颗粒。真坏了基本只能报废或做显存降容屏蔽。</p>
+</blockquote>
+<hr>
+<h2 id="11-全部报错对照表"><a href="#11-全部报错对照表" class="headerlink" title="11. 全部报错对照表"></a>11. 全部报错对照表</h2><table>
+<thead>
+<tr>
+<th>屏幕上看到</th>
+<th>原因</th>
+<th>怎么办</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>(none found - GPU not enumerated)</code></td>
+<td>卡没被 PCI 枚举</td>
+<td>换插槽 &#x2F; 换机器 &#x2F; BIOS 里关掉 Above 4G 再试</td>
+</tr>
+<tr>
+<td><code>Could not find a NVIDIA GPU</code></td>
+<td>MATS 找不到卡</td>
+<td>加 <code>-n 1</code> 试；先确认设备列表里有没有</td>
+</tr>
+<tr>
+<td><code>This card is not recognized</code></td>
+<td>芯片表里没这个 device ID</td>
+<td>VBIOS 可能被改过</td>
+</tr>
+<tr>
+<td><code>ERROR: unknown board</code></td>
+<td>boarddb 没这块板的条目</td>
+<td>加 <code>-skip_board_detect</code></td>
+</tr>
+<tr>
+<td><code>gldXXX.bin was generated by MODS version ...</code></td>
+<td>gld 数据版本不匹配</td>
+<td>加 <code>-no_gold</code>，或换 367.38.1 那版</td>
+</tr>
+<tr>
+<td><code>Azalia is mandatory, but disabled</code></td>
+<td>板载声卡路径不通（AMD 平台常见）</td>
+<td>加 <code>-skip_azalia_init</code></td>
+</tr>
+<tr>
+<td>屏幕突然黑掉、几秒不恢复</td>
+<td>MATS 重置了 GPU 显示状态</td>
+<td>加 <code>-skip_rm_state_init</code>，或开核显</td>
+</tr>
+<tr>
+<td><code>VkStress ... Acceptable temperature limits exceeded</code></td>
+<td>温度超限 &#x2F; 传感器坏</td>
+<td>散热问题，不是显存问题</td>
+</tr>
+<tr>
+<td><code>service mods not found</code> &#x2F; <code>Illegal instruction</code></td>
+<td>解压不完整或架构不符</td>
+<td>重新烧盘</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="12-绝对不要做的事"><a href="#12-绝对不要做的事" class="headerlink" title="12. 绝对不要做的事"></a>12. 绝对不要做的事</h2><table>
+<thead>
+<tr>
+<th>别动</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>HeatStressTest</code>、<code>VkHeatStress</code>、<code>GLStress</code>、<code>ThermalVirus</code></td>
+<td>拷机项，会把卡真烧热。HBM 结温一高就降频甚至报假错</td>
+</tr>
+<tr>
+<td><code>NvvddStress</code>、<code>PwrRegCheck</code></td>
+<td>供电压力测试，风险不对称，收益低</td>
+</tr>
+<tr>
+<td><code>-pstate_hard</code>、<code>-pwr_cap</code></td>
+<td>强制改电压 &#x2F; 功耗上限</td>
+</tr>
+<tr>
+<td><code>nvflash</code></td>
+<td><strong>本盘包里没有</strong>，但 367 那版里有，别碰。刷错 VBIOS 直接变砖</td>
+</tr>
+<tr>
+<td><code>./mods gputest.js</code> 裸跑（不带 <code>-test</code>）</td>
+<td>200 项全上，570 对 GV100 错配一片，报错会淹掉真问题</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="13-还原成自动模式"><a href="#13-还原成自动模式" class="headerlink" title="13. 还原成自动模式"></a>13. 还原成自动模式</h2><p>练完想变回「插上就自动跑完关机」：</p>
+<figure class="highlight powershell"><table><tr><td class="code"><pre><span class="line"><span class="built_in">Copy-Item</span> <span class="string">&#x27;G:\tiny\commands.orig&#x27;</span> <span class="string">&#x27;G:\tiny\commands&#x27;</span> <span class="literal">-Force</span></span><br></pre></td></tr></table></figure>
+
+<p>或从 E 盘备份还原：</p>
+<figure class="highlight powershell"><table><tr><td class="code"><pre><span class="line"><span class="built_in">Copy-Item</span> <span class="string">&#x27;E:\ISO_PREP\tiny_commands.orig&#x27;</span> <span class="string">&#x27;G:\tiny\commands&#x27;</span> <span class="literal">-Force</span></span><br></pre></td></tr></table></figure>
+
+<p>还原后开机行为：<code>mods gputest.js</code> → <code>mats -n 1 -e 20</code> → <code>mats -e 20</code> → 响铃 → 自动关机。</p>
+<p>想改默认测试量，直接编辑 <code>G:\tiny\commands</code> 里的 <code>-e 20</code>：</p>
+<ul>
+<li><code>-e 20</code> &#x3D; 只测 20 MB（原厂设置，只是上电自检）</li>
+<li>去掉 <code>-e</code> &#x3D; 全盘测</li>
+<li><code>-e 3072</code> &#x3D; 只测第一个 HBM 堆栈</li>
+</ul>
+<p><strong>注意</strong>：保存成 <strong>CRLF 换行可以</strong>（TinyLinux 会自动转 UNIX），但<strong>不能带 UTF-8 BOM</strong>，否则首行 <code>#!/bin/sh</code> 解析失败。</p>
+<hr>
+<h2 id="14-本机实况摘要"><a href="#14-本机实况摘要" class="headerlink" title="14. 本机实况摘要"></a>14. 本机实况摘要</h2><h3 id="硬件"><a href="#硬件" class="headerlink" title="硬件"></a>硬件</h3><table>
+<thead>
+<tr>
+<th>项</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>主板</td>
+<td>ASUSTeK ROG STRIX B650E-I GAMING WIFI（Rev 1.xx）</td>
+</tr>
+<tr>
+<td>BIOS</td>
+<td>AMI 3854（2026-04-03）</td>
+</tr>
+<tr>
+<td>CPU</td>
+<td>AMD Ryzen 5 9600X（6C&#x2F;12T，<strong>自带 Radeon 核显</strong>）</td>
+</tr>
+<tr>
+<td>独显</td>
+<td>NVIDIA TITAN V（GV100，12288 MiB，PCI <code>01:00.0</code>，PCIe Gen3 x16）</td>
+</tr>
+<tr>
+<td>驱动</td>
+<td>582.78（Windows 显示驱动 32.0.15.8278）</td>
+</tr>
+<tr>
+<td>VBIOS</td>
+<td>88.00.5a.00.01</td>
+</tr>
+<tr>
+<td>序列号</td>
+<td>0322218078341</td>
+</tr>
+<tr>
+<td>显存类型</td>
+<td><strong>HBM2</strong>，封装内 4 个堆栈 × 3 GB</td>
+</tr>
+<tr>
+<td>当前状态</td>
+<td>P0，49 °C，ECC 未纠正错误 &#x3D; N&#x2F;A（消费级 VBIOS 不暴露该项）</td>
+</tr>
+</tbody></table>
+<h3 id="U-盘"><a href="#U-盘" class="headerlink" title="U 盘"></a>U 盘</h3><table>
+<thead>
+<tr>
+<th>项</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>盘符</td>
+<td><code>G:</code></td>
+</tr>
+<tr>
+<td>标签</td>
+<td><code>MODS570_215</code></td>
+</tr>
+<tr>
+<td>文件系统</td>
+<td>FAT32，3.72 GB（已用 1.48 GB，剩 2.24 GB）</td>
+</tr>
+<tr>
+<td>物理盘</td>
+<td><code>SMI USB DISK</code>，PhysicalDrive2，14.65 GB，SN <code>AA00000000000489</code></td>
+</tr>
+<tr>
+<td>引导</td>
+<td>MBR <code>55AA</code>，分区 type <code>0x0C</code>，startLBA 2048，7816136 sectors；VBR OEM <code>SYSLINUX</code></td>
+</tr>
+</tbody></table>
+<h3 id="校验记录"><a href="#校验记录" class="headerlink" title="校验记录"></a>校验记录</h3><table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>整盘逐字节 vs 源镜像（4,002,910,208 B）</td>
+<td>除人为改动外一致</td>
+</tr>
+<tr>
+<td>镜像内 161 个文件逐个 SHA256 比对</td>
+<td><strong>160 项完全一致，1 项故意改动，0 缺失</strong></td>
+</tr>
+<tr>
+<td><code>tiny\commands</code></td>
+<td>唯一故意改动项（405 → 1096 B，练习模式）</td>
+</tr>
+<tr>
+<td><code>ldlinux.sys</code></td>
+<td>69,145 B，17 个簇连续（cluster 4–20），<strong>连续性正常，引导可用</strong></td>
+</tr>
+<tr>
+<td><code>chkdsk G:</code></td>
+<td>扫描完成，<strong>未发现文件系统问题</strong></td>
+</tr>
+<tr>
+<td><code>tiny\kernel</code></td>
+<td>bzImage 有效（<code>HdrS</code> @514，bootflag <code>55AA</code> @510）</td>
+</tr>
+<tr>
+<td><code>tiny\initrd</code></td>
+<td>XZ 压缩（magic <code>FD 37 7A 58 5A</code>）</td>
+</tr>
+<tr>
+<td><code>tiny\squash.bin</code></td>
+<td>squashfs（magic <code>hsqs</code>）</td>
+</tr>
+<tr>
+<td><code>mats</code> &#x2F; <code>mods</code></td>
+<td>ELF64 x86-64，machine&#x3D;62，<strong>架构正确</strong></td>
+</tr>
+<tr>
+<td><code>mats</code> 中 GV100 支持</td>
+<td>芯片表含 <code>GV100</code>，device ID <code>0x1d81</code> 命中 11 处</td>
+</tr>
+<tr>
+<td><code>mods</code> 中 GV100 支持</td>
+<td><code>GV100</code> 出现 19 次，<code>0x1d81</code> 命中 1457 处</td>
+</tr>
+<tr>
+<td>用户文件还原</td>
+<td><code>Moon Sweepers v1.0.5Fix4.zip</code>（493,597,909 B）+ <code>Radmin_VPN_2.0.4899.9.exe</code>（48,650,808 B），SHA256 与备份一致</td>
+</tr>
+</tbody></table>
+<h3 id="已知的三个「看着像错误其实不是」的现象"><a href="#已知的三个「看着像错误其实不是」的现象" class="headerlink" title="已知的三个「看着像错误其实不是」的现象"></a>已知的三个「看着像错误其实不是」的现象</h3><ol>
+<li><p><strong><code>Get-Volume</code> 显示 <code>HealthStatus: Warning</code> &#x2F; <code>Full Repair Needed</code></strong><br>原因是 FAT 的 dirty bit（FAT[1] 第 27 位）被置位——Windows 挂载这个盘时会自动置位，属正常。<code>chkdsk</code> 读扫描已确认无实际问题，<strong>不影响引导</strong>。</p>
+</li>
+<li><p><strong>备份引导扇区（sector 6）OEM 是 <code>MSDOS5.0</code>，主引导扇区是 <code>SYSLINUX</code></strong><br>这是<strong>源镜像本身</strong>的特性（<code>MOD570_215.img</code> 里两者也不一致，403 字节差异），不是烧录问题。SYSLINUX 引导走主扇区，不受影响。</p>
+</li>
+<li><p><strong>整盘裸读比对出现 134 个「差异块」</strong><br>这是<strong>假警报</strong>，原因是 Windows 作为卷挂载时改写了 FAT 表与空闲簇（还写回了用户文件），并不是烧录坏了。证据链：</p>
+<ul>
+<li>通过卷句柄 <code>\\.\G:</code> 读 VBR &#x2F; FSInfo &#x2F; 备份 VBR，与镜像<strong>逐字节一致</strong></li>
+<li>由 FAT32 解析镜像逐个文件对比，<strong>160&#x2F;161 完全一致</strong></li>
+<li>差异块总量约 559 MB ≈ 还原的用户文件 517 MB + 文件系统元数据</li>
+<li><code>chkdsk</code> 扫描无错误</li>
+</ul>
+<p>真正的结论：<strong>烧录没问题，是挂载行为造成的。</strong></p>
+</li>
+</ol>
+<hr>
+<h2 id="附：待办"><a href="#附：待办" class="headerlink" title="附：待办"></a>附：待办</h2><ul>
+<li><input disabled="" type="checkbox"> 本盘 570.215 对 TITAN V 是代际错配，真要全绿诊断需要烧 <strong>367.38.1</strong> 那版（GV100 的 HAL &#x2F; FrameBuffer &#x2F; <code>GV100_F.XME</code> 全在，现躺在 <code>E:\GPU_TOOLS\MATS\image\mods\367.38.1\</code>）</li>
+<li><input disabled="" type="checkbox"> 367.38.1 成盘命令：解包到 FAT32 根，<code>MODS\</code> 下建 <code>pkgname</code> 文件写 <code>367.38.1</code>，或直接改 <code>tiny\commands</code> 指向新目录</li>
+</ul>
+</div>
+
+  
+    
+    
+      <section class="post-comments" id="post-comments" aria-label="评论">
+        <div class="post-comments-head">
+          <span class="post-comments-title">COMMENTS</span>
+          <span class="post-comments-hint" id="comments-hint">加载中…</span>
+        </div>
+        <div class="giscus" id="giscus-container"></div>
+      </section>
+      <script>
+        (function () {
+          var root = document.documentElement;
+          var box = document.getElementById('giscus-container');
+          var hint = document.getElementById('comments-hint');
+          if (!box) return;
+
+          var TERM = "2026/11/30/mods-mats-570-215/";
+          var CFG = {
+            repo: "dhdhus/dhdhus.github.io",
+            repoId: "R_kgDOVIwyzw",
+            category: "Announcements",
+            categoryId: "DIC_kwDOVIwyz84DMCBU",
+            mapping: "specific",
+            reactionsEnabled: "1",
+            inputPosition: "top",
+            lang: "zh-CN"
+          };
+
+          function themeName() {
+            return root.getAttribute('data-theme') === 'dark' ? 'dark_dimmed' : 'light';
+          }
+
+          function post(msg) {
+            var frame = box.querySelector('iframe.giscus-frame');
+            if (!frame || !frame.contentWindow) return;
+            frame.contentWindow.postMessage({ giscus: msg }, 'https://giscus.app');
+          }
+
+          // 用自己控制的 IntersectionObserver 决定何时加载：
+          // giscus 自带的 data-loading="lazy" 依赖它自己的 IO，滚动容器/布局
+          // 一变就再也触发不了，iframe 会永远停在 150px 空白。
+          // 这里改成"接近视口才注入脚本"，注入时一律 eager。
+          var started = false;
+          function mount() {
+            if (started) return;
+            started = true;
+
+            var script = document.createElement('script');
+            script.src = 'https://giscus.app/client.js';
+            script.async = true;
+            script.crossOrigin = 'anonymous';
+            script.setAttribute('data-repo', CFG.repo);
+            script.setAttribute('data-repo-id', CFG.repoId);
+            script.setAttribute('data-category', CFG.category);
+            script.setAttribute('data-category-id', CFG.categoryId);
+            script.setAttribute('data-mapping', CFG.mapping);
+            script.setAttribute('data-term', TERM);
+            script.setAttribute('data-reactions-enabled', CFG.reactionsEnabled);
+            script.setAttribute('data-emit-metadata', '0');
+            script.setAttribute('data-input-position', CFG.inputPosition);
+            script.setAttribute('data-theme', themeName());
+            script.setAttribute('data-lang', CFG.lang);
+            script.setAttribute('data-loading', 'eager');
+
+            script.onload = function () {
+              if (hint) hint.textContent = '由 giscus 提供，需 GitHub 账号登录';
+            };
+            script.onerror = function () {
+              var sec = document.getElementById('post-comments');
+              if (sec) sec.hidden = true;
+            };
+
+            box.appendChild(script);
+          }
+
+          if ('IntersectionObserver' in window) {
+            var io = new IntersectionObserver(function (entries) {
+              for (var i = 0; i < entries.length; i++) {
+                if (entries[i].isIntersecting) {
+                  io.disconnect();
+                  mount();
+                  return;
+                }
+              }
+            }, { rootMargin: '600px 0px' });
+            io.observe(box);
+            // 兜底：8 秒还没进视口就照常加载，避免 IO 被别的东西挡住
+            setTimeout(function () { io.disconnect(); mount(); }, 8000);
+          } else {
+            mount();
+          }
+
+          // 深浅色切换时同步 iframe 主题
+          new MutationObserver(function () {
+            post({ setConfig: { theme: themeName() } });
+          }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
+          // giscus 会回报自己的高度，交给它自己处理，这里只在出错时兜底
+          window.addEventListener('message', function (event) {
+            if (event.origin !== 'https://giscus.app') return;
+            if (!event.data || !event.data.giscus) return;
+            if (hint) hint.classList.add('is-ready');
+          });
+        })();
+      </script>
+    
+  
+
+  
+    <nav class="post-nav">
+      
+      <a class="next" href="/2026/11/26/giscus-comments/">给静态博客装个评论区 →</a>
+    </nav>
+  
+</article>
+
+  </main>
+
+  <footer class="site-footer">
+    <a href="https://icp.gov.moe/?keyword=20260549" target="_blank" rel="noopener noreferrer">萌ICP备20260549号</a>
+  </footer>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var btn = document.getElementById('theme-toggle');
+      if (!btn) return;
+      var themeFadeTimer = 0;
+
+      function render() {
+        btn.textContent = root.getAttribute('data-theme') === 'dark' ? 'LIGHT_MODE' : 'DARK_MODE';
+      }
+
+      render();
+
+      btn.addEventListener('click', function () {
+        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        var wantsMotion = !window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if (wantsMotion) {
+          root.classList.add('theme-fading');
+          window.clearTimeout(themeFadeTimer);
+          themeFadeTimer = window.setTimeout(function () {
+            root.classList.remove('theme-fading');
+          }, 400);
+        }
+
+        root.setAttribute('data-theme', next);
+        try {
+          localStorage.setItem('lofi-theme', next);
+        } catch (e) {}
+        render();
+      });
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var bar = document.querySelector('.list-bar');
+      var input = document.getElementById('search-input');
+      var panel = document.getElementById('search-results');
+      if (!bar || !input || !panel) return;
+
+      var indexUrl = bar.getAttribute('data-search-index');
+      var indexData = null;
+      var pending = null;
+      var timer = null;
+      var activeIndex = -1;
+
+      function decodeText(value) {
+        var holder = document.createElement('textarea');
+        holder.innerHTML = value == null ? '' : String(value);
+        return holder.value;
+      }
+
+      function loadIndex() {
+        if (indexData) return Promise.resolve(indexData);
+        if (pending) return pending;
+        pending = fetch(indexUrl)
+          .then(function (response) {
+            return response.ok ? response.json() : [];
+          })
+          .then(function (list) {
+            indexData = (list || []).map(function (item) {
+              return {
+                title: decodeText(item.title),
+                url: item.url,
+                content: decodeText(item.content).replace(/\s+/g, ' ')
+              };
+            });
+            return indexData;
+          })
+          .catch(function () {
+            indexData = [];
+            return indexData;
+          });
+        return pending;
+      }
+
+      function snippetOf(item, keyword) {
+        var text = item.content;
+        var pos = text.toLowerCase().indexOf(keyword);
+        if (pos < 0) return text.slice(0, 60);
+        var start = Math.max(0, pos - 18);
+        var head = start > 0 ? '…' : '';
+        var tail = start + 66 < text.length ? '…' : '';
+        return head + text.slice(start, start + 66) + tail;
+      }
+
+      function closePanel() {
+        panel.hidden = true;
+        panel.innerHTML = '';
+        activeIndex = -1;
+      }
+
+      function renderResults(hits, keyword) {
+        panel.hidden = false;
+        panel.innerHTML = '';
+        activeIndex = -1;
+
+        if (!hits.length) {
+          var empty = document.createElement('p');
+          empty.className = 'search-empty';
+          empty.textContent = '没有找到匹配的文章';
+          panel.appendChild(empty);
+          return;
+        }
+
+        hits.slice(0, 8).forEach(function (item) {
+          var link = document.createElement('a');
+          link.className = 'search-item';
+          link.href = item.url;
+
+          var title = document.createElement('span');
+          title.className = 'search-item-title';
+          title.textContent = item.title;
+
+          var snippet = document.createElement('span');
+          snippet.className = 'search-item-snippet';
+          snippet.textContent = snippetOf(item, keyword);
+
+          link.appendChild(title);
+          link.appendChild(snippet);
+          panel.appendChild(link);
+        });
+      }
+
+      function runSearch() {
+        var keyword = input.value.trim().toLowerCase();
+        if (!keyword) {
+          closePanel();
+          return;
+        }
+        loadIndex().then(function (list) {
+          if (input.value.trim().toLowerCase() !== keyword) return;
+          var hits = list.filter(function (item) {
+            return item.title.toLowerCase().indexOf(keyword) >= 0 ||
+              item.content.toLowerCase().indexOf(keyword) >= 0;
+          });
+          renderResults(hits, keyword);
+        });
+      }
+
+      input.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(runSearch, 180);
+      });
+
+      input.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+          input.value = '';
+          closePanel();
+          return;
+        }
+
+        var items = panel.hidden ? [] : Array.prototype.slice.call(panel.querySelectorAll('.search-item'));
+        if (!items.length) return;
+
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          activeIndex = event.key === 'ArrowDown'
+            ? (activeIndex + 1) % items.length
+            : (activeIndex - 1 + items.length) % items.length;
+          items.forEach(function (el, i) {
+            el.classList.toggle('is-active', i === activeIndex);
+          });
+        } else if (event.key === 'Enter') {
+          var target = items[activeIndex >= 0 ? activeIndex : 0];
+          if (target) {
+            event.preventDefault();
+            window.location.href = target.getAttribute('href');
+          }
+        }
+      });
+
+      input.addEventListener('focus', function () {
+        if (input.value.trim()) runSearch();
+      });
+
+      document.addEventListener('click', function (event) {
+        if (!bar.contains(event.target)) closePanel();
+      });
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var sortBtn = document.getElementById('sort-toggle');
+      var list = document.querySelector('.post-list');
+      if (!sortBtn || !list) return;
+
+      var labels = { desc: '时间倒序 ↓', asc: '时间正序 ↑' };
+      var currentOrder = 'desc';
+      var FLIP_MS = 420;
+      var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function timestampOf(item) {
+        var time = item.querySelector('time[datetime]');
+        var value = time ? Date.parse(time.getAttribute('datetime')) : NaN;
+        return isNaN(value) ? 0 : value;
+      }
+
+      function apply(order, animate) {
+        var items = Array.prototype.slice.call(list.children);
+        var previousTop = new Map();
+
+        if (animate && !reducedMotion) {
+          items.forEach(function (item) {
+            previousTop.set(item, item.getBoundingClientRect().top);
+          });
+        }
+
+        var sorted = items.slice().sort(function (a, b) {
+          return order === 'asc' ? timestampOf(a) - timestampOf(b) : timestampOf(b) - timestampOf(a);
+        });
+
+        sorted.forEach(function (item) {
+          list.appendChild(item);
+        });
+
+        currentOrder = order;
+        sortBtn.textContent = labels[order];
+
+        if (!previousTop.size) return;
+
+        sorted.forEach(function (item) {
+          var before = previousTop.get(item);
+          if (before === undefined) return;
+
+          var delta = before - item.getBoundingClientRect().top;
+          if (!delta) return;
+
+          item.style.transition = 'none';
+          item.style.transform = 'translateY(' + delta + 'px)';
+          void item.offsetHeight;
+          item.style.transition = 'transform ' + FLIP_MS + 'ms cubic-bezier(0.22, 0.61, 0.36, 1)';
+          item.style.transform = 'translateY(0)';
+
+          window.setTimeout(function () {
+            item.style.transition = '';
+            item.style.transform = '';
+          }, FLIP_MS + 60);
+        });
+      }
+
+      var savedOrder = 'desc';
+      try {
+        savedOrder = localStorage.getItem('lofi-sort') === 'asc' ? 'asc' : 'desc';
+      } catch (e) {}
+      apply(savedOrder, false);
+
+      sortBtn.addEventListener('click', function () {
+        var next = currentOrder === 'asc' ? 'desc' : 'asc';
+        apply(next, true);
+        try {
+          localStorage.setItem('lofi-sort', next);
+        } catch (e) {}
+      });
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var sprites = ["/images/91/thumb/1.png","/images/91/thumb/2.png","/images/91/thumb/3.png","/images/91/thumb/4.png"];
+      var matterUrl = '/js/matter.min.js';
+      var btn = document.getElementById('theme-toggle');
+      if (!btn || !sprites.length) return;
+
+      var CLICK_WINDOW = 2000;
+      var CLICK_NEEDED = 6;
+      var RAIN_MS = 10000;
+      var SPAWN_INTERVAL = 110;
+      var START_OFFSET = 60;
+      var MIN_WIDTH = 40;
+      var MAX_WIDTH = 110;
+      var TIME_SCALE = 0.5;
+      var STEP_MS = 16.666;
+      var REMOVE_MARGIN = 220;
+      var SPRING_STIFFNESS = 0.3;
+      var SPRING_DAMPING = 0.1;
+      var MAX_SQUEEZE = 0.25;
+
+      var clicks = [];
+      var running = false;
+      var engine = null;
+      var bodyItemMap = new Map();
+      var floorBody = null;
+      var sideWalls = [];
+      var layer = null;
+      var items = [];
+      var lastSpawn = 0;
+      var startedAt = 0;
+      var rafId = 0;
+      var matterReady = null;
+      var preloaded = false;
+
+      var spritesLoaded = sprites.map(function (src) {
+        var image = new Image();
+        image.src = src;
+        return image;
+      });
+
+      function viewport() {
+        return { w: window.innerWidth, h: window.innerHeight };
+      }
+
+      function loadMatter() {
+        if (window.Matter) return Promise.resolve(window.Matter);
+        if (matterReady) return matterReady;
+
+        matterReady = new Promise(function (resolve, reject) {
+          var tag = document.createElement('script');
+          tag.src = matterUrl;
+          tag.async = true;
+          tag.onload = function () {
+            resolve(window.Matter);
+          };
+          tag.onerror = function () {
+            matterReady = null;
+            reject(new Error('matter load failed'));
+          };
+          document.head.appendChild(tag);
+        });
+
+        return matterReady;
+      }
+
+      function warmUp() {
+        if (preloaded) return;
+        preloaded = true;
+        loadMatter().catch(function () {});
+      }
+
+      function buildWorld(Matter) {
+        var vp = viewport();
+        var localEngine = Matter.Engine.create();
+
+        localEngine.gravity.y = 1;
+        localEngine.timing.timeScale = TIME_SCALE;
+
+        var wallOptions = { isStatic: true, friction: 0.4, restitution: 0.1 };
+        var wallHeight = vp.h * 3;
+
+        sideWalls = [
+          Matter.Bodies.rectangle(-40, vp.h / 2, 80, wallHeight, wallOptions),
+          Matter.Bodies.rectangle(vp.w + 40, vp.h / 2, 80, wallHeight, wallOptions)
+        ];
+        floorBody = Matter.Bodies.rectangle(vp.w / 2, vp.h + 40, vp.w * 4, 80, wallOptions);
+
+        Matter.Composite.add(localEngine.world, sideWalls.concat([floorBody]));
+        return localEngine;
+      }
+
+      function sync(item) {
+        var body = item.body;
+        var left = body.position.x - item.w / 2;
+        var top = body.position.y - item.h / 2;
+        item.el.style.transform =
+          'translate3d(' + left + 'px,' + top + 'px,0) rotate(' + body.angle + 'rad)';
+      }
+
+      function updateDeform(item) {
+        if (!item.deform && !item.deformVel) {
+          if (item.scaleX !== 1 || item.scaleY !== 1) {
+            item.sprite.style.transform = '';
+            item.scaleX = 1;
+            item.scaleY = 1;
+          }
+          return;
+        }
+
+        item.deformVel += -SPRING_STIFFNESS * item.deform - SPRING_DAMPING * item.deformVel;
+        item.deform += item.deformVel;
+
+        if (Math.abs(item.deform) < 0.002 && Math.abs(item.deformVel) < 0.002) {
+          item.deform = 0;
+          item.deformVel = 0;
+        }
+
+        var scaleX = 1 - item.deform * item.deformAx;
+        var scaleY = 1 - item.deform * item.deformAy;
+
+        if (Math.abs(scaleX - item.scaleX) > 0.002 || Math.abs(scaleY - item.scaleY) > 0.002) {
+          item.scaleX = scaleX;
+          item.scaleY = scaleY;
+          item.sprite.style.transform =
+            'scale(' + scaleX.toFixed(3) + ',' + scaleY.toFixed(3) + ')';
+        }
+      }
+
+      function squeezeBody(body, normal, impact) {
+        var item = bodyItemMap.get(body.id);
+        if (!item) return;
+
+        var localAngle = Math.atan2(normal.y, normal.x) - body.angle;
+        item.deformAx = Math.abs(Math.cos(localAngle));
+        item.deformAy = Math.abs(Math.sin(localAngle));
+        item.deform = Math.max(item.deform, impact);
+        item.deformVel = 0;
+      }
+
+      function bindCollisions(Matter) {
+        Matter.Events.on(engine, 'collisionStart', function (event) {
+          var pairs = event.pairs;
+
+          for (var i = 0; i < pairs.length; i++) {
+            var pair = pairs[i];
+            var velocityA = pair.bodyA.velocity;
+            var velocityB = pair.bodyB.velocity;
+            var dx = velocityA.x - velocityB.x;
+            var dy = velocityA.y - velocityB.y;
+            var impact = Math.min(MAX_SQUEEZE, Math.sqrt(dx * dx + dy * dy) * 0.07);
+
+            if (impact < 0.03) continue;
+
+            var normal = pair.collision.normal;
+            squeezeBody(pair.bodyA, normal, impact);
+            squeezeBody(pair.bodyB, normal, impact);
+          }
+        });
+      }
+
+      function spawn(Matter) {
+        var sprite = spritesLoaded[Math.floor(Math.random() * spritesLoaded.length)];
+        var width = MIN_WIDTH + Math.random() * (MAX_WIDTH - MIN_WIDTH);
+        var ratio = sprite.naturalWidth ? sprite.naturalHeight / sprite.naturalWidth : 1.3;
+        var height = width * ratio;
+        var vp = viewport();
+
+        var el = document.createElement('div');
+        el.className = 'egg-item';
+        el.style.width = width + 'px';
+        el.style.height = height + 'px';
+
+        var spriteEl = document.createElement('img');
+        spriteEl.className = 'egg-sprite';
+        spriteEl.src = sprite.src;
+        spriteEl.alt = '';
+        el.appendChild(spriteEl);
+        layer.appendChild(el);
+
+        var body = Matter.Bodies.rectangle(
+          width / 2 + Math.random() * Math.max(0, vp.w - width),
+          -height - START_OFFSET - Math.random() * 90,
+          width,
+          height,
+          {
+            restitution: 0.6,
+            friction: 0.3,
+            frictionStatic: 0.6,
+            frictionAir: 0.006,
+            density: 0.0012,
+            slop: 0.02
+          }
+        );
+
+        Matter.Body.setAngle(body, (Math.random() - 0.5) * 0.7);
+        Matter.Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.08);
+        Matter.Composite.add(engine.world, body);
+
+        var item = {
+          el: el,
+          sprite: spriteEl,
+          body: body,
+          w: width,
+          h: height,
+          deform: 0,
+          deformVel: 0,
+          deformAx: 1,
+          deformAy: 0,
+          scaleX: 1,
+          scaleY: 1
+        };
+
+        bodyItemMap.set(body.id, item);
+        sync(item);
+        items.push(item);
+      }
+
+      function removeItem(item) {
+        if (item.el.parentNode) item.el.parentNode.removeChild(item.el);
+        if (engine) Matter.Composite.remove(engine.world, item.body);
+        bodyItemMap.delete(item.body.id);
+      }
+
+      function step(now) {
+        var Matter = window.Matter;
+        var vp = viewport();
+        var elapsed = now - startedAt;
+
+        if (elapsed < RAIN_MS) {
+          if (now - lastSpawn >= SPAWN_INTERVAL) {
+            lastSpawn = now;
+            spawn(Matter);
+          }
+        } else if (floorBody) {
+          Matter.Composite.remove(engine.world, floorBody);
+          floorBody = null;
+        }
+
+        Matter.Engine.update(engine, STEP_MS);
+
+        for (var i = items.length - 1; i >= 0; i--) {
+          var item = items[i];
+          updateDeform(item);
+          sync(item);
+
+          if (item.body.position.y - item.h / 2 > vp.h + REMOVE_MARGIN) {
+            removeItem(item);
+            items.splice(i, 1);
+          }
+        }
+
+        if (!floorBody && !items.length) {
+          stop();
+          return;
+        }
+
+        rafId = requestAnimationFrame(step);
+      }
+
+      function stop() {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+
+        items = [];
+        floorBody = null;
+        sideWalls = [];
+        bodyItemMap.clear();
+
+        if (engine && window.Matter) {
+          window.Matter.Engine.clear(engine);
+        }
+        engine = null;
+
+        if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
+        layer = null;
+        running = false;
+      }
+
+      function start() {
+        if (running) return;
+
+        loadMatter()
+          .then(function (Matter) {
+            if (!Matter || running) return;
+
+            running = true;
+            items = [];
+            lastSpawn = 0;
+            startedAt = performance.now();
+
+            layer = document.createElement('div');
+            layer.className = 'egg-layer';
+            layer.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(layer);
+
+            engine = buildWorld(Matter);
+            bindCollisions(Matter);
+            rafId = requestAnimationFrame(step);
+          })
+          .catch(function () {});
+      }
+
+      btn.addEventListener('click', function () {
+        warmUp();
+
+        var now = Date.now();
+        clicks = clicks.filter(function (stamp) {
+          return now - stamp < CLICK_WINDOW;
+        });
+        clicks.push(now);
+
+        if (running || clicks.length < CLICK_NEEDED) return;
+        clicks = [];
+        start();
+      });
+
+      window.addEventListener('resize', function () {
+        if (!running || !window.Matter) return;
+
+        var vp = viewport();
+
+        if (sideWalls.length === 2) {
+          window.Matter.Body.setPosition(sideWalls[0], { x: -40, y: vp.h / 2 });
+          window.Matter.Body.setPosition(sideWalls[1], { x: vp.w + 40, y: vp.h / 2 });
+        }
+        if (floorBody) {
+          window.Matter.Body.setPosition(floorBody, { x: vp.w / 2, y: vp.h + 40 });
+        }
+      });
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var body = document.body;
+      var HOME_URL = '/';
+      var ABOUT_URL = '/about/';
+      var ORDER = [HOME_URL, ABOUT_URL];
+      var NAV_KEY = 'lofi-nav';
+      var POST_KEY = 'lofi-post-rect';
+      var LEAVE_MS = 200;
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var busy = false;
+
+      function pageIndex() {
+        var path = window.location.pathname;
+        for (var i = 0; i < ORDER.length; i++) {
+          if (path === ORDER[i]) return i;
+        }
+        return -1;
+      }
+
+      function navigate(url, direction) {
+        if (busy) return;
+        busy = true;
+
+        if (reduced) {
+          window.location.href = url;
+          return;
+        }
+
+        try {
+          sessionStorage.setItem(NAV_KEY, direction);
+        } catch (e) {}
+
+        body.classList.add('nav-leave-' + direction);
+
+        window.setTimeout(function () {
+          window.location.href = url;
+        }, LEAVE_MS);
+      }
+
+      /*
+        打开文章：把卡片的屏幕位置和尺寸交给下一个页面，
+        由那边用一个同样的矩形扩展成整页，形成"卡片长成页面"的连续感。
+      */
+      function navigatePost(url, card) {
+        if (busy) return;
+        busy = true;
+
+        if (reduced) {
+          window.location.href = url;
+          return;
+        }
+
+        var rect = card.getBoundingClientRect();
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+
+        try {
+          sessionStorage.setItem(POST_KEY, '1');
+        } catch (e) {}
+
+        var expander = document.createElement('div');
+        expander.className = 'card-expander';
+        expander.style.transform =
+          'translate(' + rect.left + 'px,' + rect.top + 'px) scale(' +
+          rect.width / vw + ',' + rect.height / vh + ')';
+        document.body.appendChild(expander);
+
+        void expander.offsetWidth;
+
+        expander.style.transition = 'transform 420ms cubic-bezier(0.22, 0.61, 0.36, 1)';
+        expander.style.transform = 'translate(0,0) scale(1,1)';
+
+        window.setTimeout(function () {
+          window.location.href = url;
+        }, 430);
+      }
+
+      function goForward() {
+        var index = pageIndex();
+        if (index < 0 || index + 1 >= ORDER.length) return;
+        navigate(ORDER[index + 1], 'forward');
+      }
+
+      function goBack() {
+        var index = pageIndex();
+        if (index < 0) {
+          navigate(HOME_URL, 'back');
+          return;
+        }
+        if (index <= 0) return;
+        navigate(ORDER[index - 1], 'back');
+      }
+
+      /* 左右滑动切换页面 */
+      var startX = 0;
+      var startY = 0;
+      var tracking = false;
+
+      /*
+        手指落在代码块、表格、输入框，或任何本身就能横向滚动的盒子里时，
+        横滑是在滚那块内容，不能趁机把整页翻走。
+      */
+      function withinScroller(target) {
+        var node = target;
+
+        while (node && node.nodeType === 1 && node !== document.body) {
+          var tag = node.tagName;
+
+          if (
+            tag === 'PRE' ||
+            tag === 'TABLE' ||
+            tag === 'TEXTAREA' ||
+            tag === 'INPUT' ||
+            tag === 'SELECT' ||
+            tag === 'IFRAME'
+          ) {
+            return true;
+          }
+
+          if (node.scrollWidth > node.clientWidth + 2) {
+            var overflowX = window.getComputedStyle(node).overflowX;
+            if (overflowX === 'auto' || overflowX === 'scroll' || overflowX === 'overlay') {
+              return true;
+            }
+          }
+
+          node = node.parentNode;
+        }
+
+        return false;
+      }
+
+      document.addEventListener('touchstart', function (event) {
+        if (event.touches.length !== 1) {
+          tracking = false;
+          return;
+        }
+
+        if (withinScroller(event.target)) {
+          tracking = false;
+          return;
+        }
+
+        startX = event.touches[0].clientX;
+        startY = event.touches[0].clientY;
+        tracking = true;
+      }, { passive: true });
+
+      /* 一旦手势变成竖向滚动，就不再当成翻页 */
+      document.addEventListener('touchmove', function (event) {
+        if (!tracking) return;
+
+        var touch = event.touches && event.touches[0];
+        if (!touch) return;
+
+        var dx = touch.clientX - startX;
+        var dy = touch.clientY - startY;
+
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) tracking = false;
+      }, { passive: true });
+
+      document.addEventListener('touchend', function (event) {
+        if (!tracking) return;
+        tracking = false;
+
+        var touch = event.changedTouches && event.changedTouches[0];
+        if (!touch) return;
+
+        var dx = touch.clientX - startX;
+        var dy = touch.clientY - startY;
+
+        if (Math.abs(dx) < 70) return;
+        if (Math.abs(dx) < Math.abs(dy) * 1.5) return;
+
+        if (dx < 0) goForward();
+        else goBack();
+      }, { passive: true });
+
+      /* 键盘左右方向键，桌面端也能翻页 */
+      document.addEventListener('keydown', function (event) {
+        var tag = (event.target && event.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (event.key === 'ArrowRight') goForward();
+        else if (event.key === 'ArrowLeft') goBack();
+      });
+
+      /* 站内链接：先播离场动画，再跳转 */
+      document.addEventListener('click', function (event) {
+        if (event.defaultPrevented || event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+        var link = event.target && event.target.closest ? event.target.closest('a') : null;
+        if (!link) return;
+
+        var href = link.getAttribute('href');
+        if (!href || href.charAt(0) !== '/') return;
+        if (link.target && link.target !== '_self') return;
+
+        var url;
+        try {
+          url = new URL(link.href, window.location.href);
+        } catch (e) {
+          return;
+        }
+        if (url.origin !== window.location.origin) return;
+        if (url.pathname === window.location.pathname) return;
+
+        event.preventDefault();
+
+        var card = link.closest('.post-card');
+        if (card) {
+          navigatePost(url.pathname, card);
+          return;
+        }
+
+        var targetIndex = ORDER.indexOf(url.pathname);
+        var currentIndex = pageIndex();
+        var direction =
+          targetIndex >= 0 && currentIndex >= 0 && targetIndex < currentIndex ? 'back' : 'forward';
+        navigate(url.pathname, direction);
+      });
+
+      /* 文章卡片滚动进入视口时依次归位 */
+      var cards = document.querySelectorAll('.post-card');
+      if (cards.length) {
+        if ('IntersectionObserver' in window && !reduced) {
+          var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (!entry.isIntersecting) return;
+              var card = entry.target;
+              card.style.transitionDelay = (card.dataset.animIndex || 0) * 60 + 'ms';
+              card.classList.add('is-in');
+              observer.unobserve(card);
+            });
+          }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
+
+          Array.prototype.forEach.call(cards, function (card, index) {
+            card.dataset.animIndex = index % 6;
+            observer.observe(card);
+          });
+        } else {
+          Array.prototype.forEach.call(cards, function (card) {
+            card.classList.add('is-in');
+          });
+        }
+      }
+    })();
+  </script>
+
+  <script>
+    (function () {
+      /*
+        还原速度按"每秒多少字"算，但长文章不能跟着无限变长：
+        只让前 CHAR_BUDGET 个字参与动画（余下的直接可见），总时长再夹在
+        MIN_DURATION ~ MAX_DURATION 之间，于是任何一页都在两秒内演完。
+      */
+      var SPEED = 520;
+      var MIN_DURATION = 360;
+      var MAX_DURATION = 2000;
+      var CHAR_BUDGET = 1000;
+      var POST_DELAY = 300;
+      var CHARS =
+        '的一是了我不人在他有这个上们来到时大地为子中你说生国年着就那和要她出也得里后自以会家可下而过天去能对小多然于心学么之都好看起发当没成只如事把还用第样道想作种开美总从无情己面最女但现前些所同日手又行意动方期它头经长儿回位分爱老因很给名法间斯知世什两次使身者被高已亲其进此话常与活正感';
+      var noMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (noMotion || !document.createTreeWalker) return;
+
+      var pool = '';
+
+      function randomChars(length) {
+        var out = '';
+        for (var i = 0; i < length; i++) {
+          out += CHARS.charAt(Math.floor(Math.random() * CHARS.length));
+        }
+        return out;
+      }
+
+      function garbles(length) {
+        while (pool.length < length + 64) {
+          pool += randomChars(256);
+        }
+        var offset = Math.floor(Math.random() * (pool.length - length));
+        return pool.substr(offset, length);
+      }
+
+      /* budget 是还能收多少字：收满了就停，超出的文字保持原样、不参与动画 */
+      function collect(root, budget) {
+        var list = [];
+        if (!root || budget <= 0) return list;
+
+        var used = 0;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+        var node = walker.nextNode();
+
+        while (node) {
+          var value = node.nodeValue;
+
+          if (value && value.replace(/\s/g, '').length) {
+            if (used >= budget) break;
+
+            /* 单个节点也可能超预算，只让它前面一段参与 */
+            if (used + value.length > budget) {
+              value = value.slice(0, budget - used);
+            }
+
+            list.push({ node: node, text: node.nodeValue, sliceTo: value.length });
+            used += value.length;
+          }
+
+          node = walker.nextNode();
+        }
+
+        return list;
+      }
+
+      /* 把若干区域的文字拼成一条序列，按进度从左到右、从上到下还原 */
+      function play(roots, delay, onReady) {
+        var entries = [];
+        var total = 0;
+        var budget = CHAR_BUDGET;
+
+        for (var i = 0; i < roots.length; i++) {
+          var found = collect(roots[i], budget - total);
+          for (var j = 0; j < found.length; j++) {
+            var full = found[j].text;
+            var animated = found[j].sliceTo;
+            entries.push({
+              node: found[j].node,
+              full: full,
+              length: animated,
+              start: total,
+              drawn: -1
+            });
+            total += animated;
+          }
+        }
+
+        if (!total) {
+          if (onReady) onReady();
+          return;
+        }
+
+        function draw(revealed) {
+          for (var k = 0; k < entries.length; k++) {
+            var entry = entries[k];
+            var length = entry.length;
+            var done = revealed - entry.start;
+
+            if (done < 0) done = 0;
+            else if (done > length) done = length;
+
+            if (done === entry.drawn) continue;
+
+            entry.drawn = done;
+            /* 只在参与动画的那一段上做文章，节点后面的原样文字始终留着 */
+            entry.node.nodeValue =
+              done >= length
+                ? entry.full
+                : entry.full.slice(0, done) +
+                  garbles(length - done) +
+                  entry.full.slice(length);
+          }
+        }
+
+        function animate() {
+          var startedAt = 0;
+          var duration = Math.min(
+            MAX_DURATION,
+            Math.max(MIN_DURATION, (total / SPEED) * 1000)
+          );
+
+          function tick(now) {
+            if (!startedAt) startedAt = now;
+
+            var progress = (now - startedAt) / duration;
+            if (progress > 1) progress = 1;
+
+            draw(Math.round(progress * total));
+
+            if (progress < 1) {
+              requestAnimationFrame(tick);
+            } else {
+              for (var m = 0; m < entries.length; m++) {
+                entries[m].node.nodeValue = entries[m].full;
+              }
+            }
+          }
+
+          requestAnimationFrame(tick);
+        }
+
+        /* 先整段变成乱码再解除隐藏，保证第一次被看到时就是乱码 */
+        draw(0);
+        if (onReady) onReady();
+
+        if (delay > 0) window.setTimeout(animate, delay);
+        else animate();
+      }
+
+      var postRoots = [];
+      var postTitle = document.querySelector('.post-title');
+      var postContent = document.querySelector('.post-content');
+
+      if (postTitle) postRoots.push(postTitle);
+      if (postContent) postRoots.push(postContent);
+
+      if (postRoots.length) {
+        /* 文章页：立刻变乱码并解除隐藏，等卡片扩展层揭开一点再开始逐字还原 */
+        play(postRoots, POST_DELAY, function () {
+          document.documentElement.classList.remove('decrypt-pending');
+        });
+        return;
+      }
+
+      /* 列表页：卡片进入视口时各自解密 */
+      var cards = document.querySelectorAll('.post-card');
+      if (!cards.length || !('IntersectionObserver' in window)) return;
+
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          observer.unobserve(entry.target);
+
+          var roots = [];
+          var title = entry.target.querySelector('.post-card-title');
+          var excerpt = entry.target.querySelector('.post-card-excerpt');
+
+          if (title) roots.push(title);
+          if (excerpt) roots.push(excerpt);
+
+          play(roots, 0);
+        });
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
+
+      Array.prototype.forEach.call(cards, function (card) {
+        observer.observe(card);
+      });
+    })();
+  </script>
+
+</body>
+</html>
